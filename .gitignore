@@ -1,0 +1,16 @@
+# compiled binaries
+server
+client
+*.o
+*.out
+
+# editor / OS files
+.vscode/
+.idea/
+*.swp
+.DS_Store
+
+# never commit secrets
+.env
+*.pem
+*.key
