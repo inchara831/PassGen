@@ -1,77 +1,51 @@
 # PassGen — Socket-Based Secure Password Generator
 
-A client-server application written in **C** using **TCP sockets** (IPv4, port **5003**).
-The client asks the user for password requirements and sends them to the server.
-The server generates a random password using the operating system's cryptographically
-secure random number generator (`getrandom()`) and sends it back.
+PassGen is a client-server project written in **C** using **TCP sockets** (IPv4, port 5003).
+The client asks the user for a password length and character types and sends them to the server.
+The server checks the request, generates a random password and sends it back to the client.
 
-Made for the Computer Networks (CN) laboratory.
+Made for the Computer Networks laboratory.
 
-## Features
+## Main features
 
-- TCP client-server architecture (`AF_INET`, `SOCK_STREAM`)
+- TCP client and server using `socket()`, `bind()`, `listen()`, `accept()`, `connect()`, `send()`, `recv()` and `close()`
 - Password length from 8 to 64 characters
-- Choose uppercase, lowercase, digits and/or special characters
-- Every selected category appears **at least once** in the password
-- Secure randomness from `getrandom()` (no `rand()` / `srand()`), with no modulo bias
-- Fisher-Yates shuffle using the same secure source
-- Server validates every request and replies with a clear error if it is invalid
-- Handles partial `send()` / `recv()` correctly (loops until the whole message is sent / received)
-- Serves clients one after another in an endless loop
+- Choose uppercase letters, lowercase letters, digits and special characters
+- Every selected character type appears at least once in the password
+- Secure random numbers from the operating system (`getrandom()`), not `rand()`
+- The server checks every request and replies with a clear error if it is invalid
+- Handles partial `send()` and `recv()` correctly
 - Passwords are never written to the server log
 
-## Prerequisites
+## How to compile and run
 
-- Linux, Ubuntu or WSL
-- GCC and Make
+You need Linux, Ubuntu or WSL with GCC and Make:
 
 ```bash
 sudo apt update && sudo apt install -y build-essential
 ```
 
-## Compile
+Compile:
 
 ```bash
 make
 ```
 
-or manually:
-
-```bash
-gcc -Wall -Wextra -o server server.c
-gcc -Wall -Wextra -o client client.c
-```
-
-## Run
-
-Open **two terminals** in the project folder.
-
-**Terminal 1 — start the server**
+Run the server in **terminal 1**:
 
 ```bash
 ./server
 ```
 
-**Terminal 2 — run the client** (as many times as you like)
+Run the client in **terminal 2**:
 
 ```bash
-./client              # connects to 127.0.0.1:5003
-./client 192.168.1.10 # optional: connect to a server on another machine
+./client
 ```
 
-## Sample output
+The client connects to `127.0.0.1` by default. To use another computer: `./client <server-ip>`
 
-Server terminal:
-
-```
-PassGen server listening on port 5003 ...
-[127.0.0.1] request: PASSGEN 16 1 1 1 1
-[127.0.0.1] response: OK (password sent)
-[127.0.0.1] request: PASSGEN 12 0 0 1 0
-[127.0.0.1] response: OK (password sent)
-```
-
-Client terminal:
+Example client session:
 
 ```
 === PassGen - Secure Password Generator ===
@@ -84,64 +58,23 @@ Include special characters (!@#$...) (y/n): y
 Generated password: lq<K_M,g5?}Xfg<Q
 ```
 
-If the server is not running:
-
-```
-Could not connect to server 127.0.0.1:5003 (Connection refused). Is it running?
-```
-
-## Request / response format
-
-Plain text, one line per message, ending with `\n`.
-
-| Direction | Message |
-|-----------|---------|
-| Client → Server | `PASSGEN <length> <upper> <lower> <digits> <special>` (each option is `0` or `1`) |
-| Server → Client | `OK <password>` on success |
-| Server → Client | `ERR <reason>` on failure |
-
-Example: `PASSGEN 16 1 1 1 0` asks for 16 characters with uppercase, lowercase and digits.
-
-Special characters used: `!@#$%^&*()-_=+[]{};:,.<>?`
-
-## Testing
-
-An automated script starts the server, sends many requests and checks the results:
+## How to run tests
 
 ```bash
 make test
 ```
 
-It covers successful generation, lengths 8/16/32/64, each category alone, all categories
-together (200 runs), special characters, invalid lengths, no category selected, malformed
-and over-long requests, fragmented requests, server unavailable, and multiple sequential clients.
-
-## Project structure
-
-```
-PassGen/
-├── client.c
-├── server.c
-├── Makefile
-├── README.md
-├── .gitignore
-├── docs/
-│   └── project_report.md
-├── screenshots/
-└── tests/
-    └── test.sh
-```
-
-## Socket functions used
-
-| Server | Client |
-|--------|--------|
-| `socket()`, `setsockopt()`, `bind()`, `listen()`, `accept()`, `recv()`, `send()`, `close()` | `socket()`, `connect()`, `send()`, `recv()`, `close()` |
+This starts the server automatically, sends many valid and invalid requests and prints
+`Result: 31 passed, 0 failed` when everything works.
 
 ## Limitations
 
-- Clients are handled one at a time (sequentially), as required.
-- Traffic is **not encrypted** (plain TCP). The generated password is visible to anyone who can
-  sniff the connection, so use it on localhost or a trusted network. See the report for TLS as a future enhancement.
-- IPv4 only; the port is fixed at 5003.
-- Linux-specific (`getrandom()`).
+- The connection is not encrypted, so use it on localhost or a trusted network
+- The server handles one client at a time
+- Works on IPv4 and Linux only, and the port is fixed at 5003
+
+## Folders
+
+- `docs/` — project report
+- `screenshots/` — demo screenshots
+- `tests/` — automated test script
